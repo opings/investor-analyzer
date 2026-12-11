@@ -11,9 +11,10 @@ __pycache__/
 # ingest 阅读进度状态文件（同 DRAFT，本地 WIP）
 READING_STATE.md
 
-# 每日新闻哨兵的机器专属自动化装置（写死本机绝对路径，仅本地用，不入库）
+# 每日新闻哨兵的机器专属自动化装置（写死本机绝对路径或本机 gh 账号，仅本地用，不入库）
 # notices.py / daily-news skill / report 日报 仍入库（可复用逻辑与数据）
 scripts/daily-news.sh
+scripts/daily_pr.py
 scripts/com.investor.daily-news.plist
 
 # report/ = 一手源档柜(PDF/HTM/10-K.txt/公告 等) — 源档体积大(~1.7GB)不入 git
