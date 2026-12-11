@@ -77,11 +77,12 @@ investor-analyzer/
 │   ├── derived.py             # 财务比率通用底（各 finance/<公司>/财务数据/财务比率.csv 生成器）
 │   ├── _venv.py               # venv 自举封装，被各脚本调用自动激活 .venv（无需手动 activate）
 │   ├── daily-news.sh          # 每日哨兵跑批（launchd 触发）— 本机专属，不入 git
+│   ├── daily_pr.py            # 跑批后自动提交日报与编年、建日报 PR — 本机专属，不入 git
 │   ├── com.investor.daily-news.plist  # launchd 配置（工作日 16:00）— 本机专属，不入 git
 │   ├── requirements.txt       # 行情脚本依赖（akshare）
 │   └── .venv/                 # 脚本依赖，自举调用，无需手动激活（不入 git）
 
-（注：clone 自 GitHub 时不含上面标「不入 git」的项 —— daily-news.sh / .plist / .venv，以及 report/ 下的 PDF 源档。）
+（注：clone 自 GitHub 时不含上面标「不入 git」的项 —— daily-news.sh / daily_pr.py / .plist / .venv，以及 report/ 下的 PDF 源档。）
 └── .claude/skills/            # skill 集（按上面三模块组织，以目录实际为准）
 ```
 
@@ -91,8 +92,10 @@ investor-analyzer/
 headless 跑 `daily-news` skill：拉一手公告 → 逐家核验 → 重大事件写进事实编年 → 产出 `knowledge/daily/<日期>.md`。
 日志在 `knowledge/daily/_logs/`。手动测试：`bash scripts/daily-news.sh`。
 
-> ⚠️ `daily-news.sh` 与 `.plist` 写死了本机绝对路径，属机器专属配置，**不入 git**（见「版本控制约定」）。
-> 从 GitHub clone 下来**不含**这两个文件；要在新机器上启用哨兵，需按本机路径自行创建后 `launchctl load`。
+跑完后 `scripts/daily_pr.py` 把日报和编年自动提交到 `daily/from-<首日>` 分支，并建（或更新）日报 PR，只停在 PR、不合并；规矩见 `CLAUDE.md`「日报 PR」。
+
+> ⚠️ `daily-news.sh`、`daily_pr.py` 与 `.plist` 写死了本机绝对路径或本机 gh 账号，属机器专属配置，**不入 git**（见「版本控制约定」）。
+> 从 GitHub clone 下来**不含**这几个文件；要在新机器上启用哨兵，需按本机路径与账号自行创建后 `launchctl load`。
 > 可复用的哨兵逻辑（`scripts/notices.py` + `daily-news` skill）在仓库里，照常 clone 即得。
 
 ## 环境准备
@@ -127,7 +130,7 @@ scripts/.venv/bin/pip install -r scripts/requirements.txt
 |---|---|
 | 蒸馏知识：`gurus/*/`（profile/current-view/style/calls/成品 `posts/*.md`）、`companies/*/`、`fraud-cases/*/`（含决定书/SEC 源页 `.html`，作一手证据）、`finance/*/`（客观三件套：`财务数据/*.csv` + `分析.md` + `财报关注要点.md`） | **`report/` 整个目录**：所有源档（PDF/年报/决定书/HTM/10-K.txt 等 ~2.2G）一律不入 git，纯本地"源档柜" |
 | 可复用逻辑：`.claude/skills/`、`scripts/quote.py`、`scripts/notices.py`、`scripts/derived.py`、`scripts/requirements.txt` | **ingest 工作/状态文件**：`*-DRAFT.md`、`READING_STATE.md`（跨会话阅读进度，本地 WIP） |
-| 数据产出：`knowledge/daily/` 日报（新闻哨兵的蒸馏成果·归 knowledge/） | **机器专属自动化**：`scripts/daily-news.sh`、`scripts/com.investor.daily-news.plist`（写死本机绝对路径，别人 clone 后需自行配 launchd） |
+| 数据产出：`knowledge/daily/` 日报（新闻哨兵的蒸馏成果·归 knowledge/） | **机器专属自动化**：`scripts/daily-news.sh`、`scripts/daily_pr.py`、`scripts/com.investor.daily-news.plist`（写死本机绝对路径或本机 gh 账号，别人 clone 后需自行配 launchd） |
 | | `scripts/.venv/`（用 `requirements.txt` 重建）；`gurus/*/_corpus/`（大V原始语料，只留蒸馏成品）；`finance/**/年报季报/`（源 PDF） |
 
 **底线**：任何含本机绝对路径（`/Users/<用户名>/...`）或个人密钥的内容都不该入库——历史已审计为零泄露，保持下去。

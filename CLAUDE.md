@@ -15,6 +15,8 @@ gh pr create                          # 到这里停下，等人看过 diff
 # review 通过 → 合并(rebase) → 删分支 → git switch main && git pull
 ```
 
+日报和事实编年**不走这套手动流程**，由跑批自动提交，见下文「日报 PR」。
+
 **为什么不直接 push main**：GitHub 上 `main` 挂着 ruleset `Branch Protection`，三条规则在生效 ——
 
 | 规则 | 作用 |
@@ -31,7 +33,7 @@ repo admin 能绕过，但**绕过不是流程** —— 直接 push 会返回 `r
 
 ## 🔴 分支必须短命 —— 这是本库的机制约束，不是洁癖
 
-后台哨兵（launchd `com.investor.daily-news`，工作日 16:00 跑 `scripts/daily-news.sh`）**无条件往工作区写** `knowledge/daily/` 与 `knowledge/companies/`。它自己不 commit，只落文件 —— 所以**你停在哪个分支，哪个分支就吸收它的产物**。
+后台哨兵（launchd `com.investor.daily-news`，工作日 16:00 跑 `scripts/daily-news.sh`）**无条件往工作区写** `knowledge/daily/` 与 `knowledge/companies/`。跑完后这些产物会被另行提交到日报 PR（见下节），**但文件本身仍留在工作区**，直到那个 PR 合并、本地同步 —— 所以**你停在哪个分支，`git status` 里就有它们；别把它们 `git add` 进你的分支**，否则你的分支照样会吸收哨兵的产物。
 
 长命分支会自动跑偏，不需要谁犯错：
 
@@ -44,6 +46,22 @@ repo admin 能绕过，但**绕过不是流程** —— 直接 push 会返回 `r
 3. 万一已经混进无关内容：**按主题拆开重提**，或在 PR 描述里如实列出实际包含什么 —— 别硬凑一个标题去盖它
 
 分支命名按**内容本质**，不按工作流角色（`judgment/tesla-too-hard` ✅ / `feature-2` ❌）。
+
+---
+
+## 日报 PR：跑批自动提交
+
+日报和事实编年**不再手动提交**。每次跑批结束，`scripts/daily_pr.py`（本机专属，不入 git）自动做两件事：
+
+1. 用临时索引把日报（`knowledge/daily/<日期>.md`）和改动过的事实编年（`knowledge/companies/<公司>/<年>.md` 或 `<年-月>.md`）做成一个 commit。基准是 `origin/main`；已经开着一个日报 PR 时，就接在它的分支上。**不动当前分支、暂存区和工作区。**
+2. 经 HTTPS 推到 `daily/from-<首日>` 分支，建或更新 PR（标题、描述自动生成），**只停在 PR，不合并**。
+
+规矩：
+
+- **同一时间只开一个日报 PR。** 没合并之前，之后每天往里加一个 commit；合并照常用 rebase。别手动提交日报和编年，也别另开日报 PR —— 开着两个时脚本会停手报警。
+- **合并后本地同步**：工作区里还留着同样的文件，`git pull` 会被拒。跑 `/usr/bin/python3 scripts/daily_pr.py sync`（下次跑批开工前也会自动跑）。它只在当前分支是 `main`、暂存区为空、工作区的哨兵文件已包含 `main` 上的改动时才快进，工作区里还没进 `main` 的行原样保留；条件不满足就不动、告警。
+- **提交前的拦截**：新增内容含本机路径、用户名、邮箱或密钥特征的文件不提交；文件在 `main` 上被别的 PR 改过、而工作区版本没有这些改动的，也不提交。两种都记进 `knowledge/daily/_logs/ALERT.log` 并弹桌面通知，文件留在工作区等人处理。
+- 跑批失败的那天不自动提交，产物在下次成功跑批时一并提交。日志：`knowledge/daily/_logs/pr-<日期>.log`。
 
 ---
 
@@ -70,5 +88,5 @@ git push --dry-run                                   # 确认传输通道通
 ## 落盘纪律（详见 README，此处只列最容易踩的）
 
 - **任何含本机绝对路径（`/Users/<用户名>/...`）或个人密钥的内容都不入库。**
-- 源档（`report/`、`finance/**/年报季报/`）、机器专属自动化（`daily-news.sh`、`.plist`）、工作文件（`*-DRAFT.md`、`READING_STATE.md`）一律不入 git。
+- 源档（`report/`、`finance/**/年报季报/`）、机器专属自动化（`daily-news.sh`、`daily_pr.py`、`.plist`）、工作文件（`*-DRAFT.md`、`READING_STATE.md`）一律不入 git。
 - 新增大类文件前拿不准 → 先 `git status` 看一眼会带进什么。
