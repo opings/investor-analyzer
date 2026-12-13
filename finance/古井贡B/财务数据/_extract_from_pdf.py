@@ -99,6 +99,24 @@ for _y, _bs, _bsm, _is, _ism, _cf, _cfm in [
                   "CF": (_cf, _cfm, "合并现金流量表", "母公司现金流量表", NEW2)}
 # 2010 年报原版（2011-03-26）另抽一份，与补充后版本（2011-06-02）对照
 EXTRA = {"2010-原版": dict(CONFIG[2010], file="古井贡B-2010.pdf")}
+# 当年中期报告（只取最新一年；往年季报/中报不下，见 report/README.md 与「只下年报」约定）
+# 列含义：资产负债表 = 期末 / 年初（上年末）；利润表、现金流量表 = 本期累计 / 上年同期累计
+_END_Q = "首次执行新会计准则"
+INTERIM = {
+    "2026-Q1": {"file": "古井贡B-2026-Q1.pdf",
+                "BS": (6, 8, "合并资产负债表", "合并利润表", NEW2),
+                "IS": (8, 10, "合并利润表", "合并现金流量表", NEW2),
+                "CF": (10, 12, "合并现金流量表", _END_Q, NEW2)},
+    "2026-H1": {"file": "古井贡B-2026-H1.pdf",
+                "BS": (33, 36, "合并资产负债表", "母公司资产负债表", NEW2),
+                "IS": (38, 40, "合并利润表", "母公司利润表", NEW2),
+                "CF": (41, 43, "合并现金流量表", "母公司现金流量表", NEW2)},
+    "2026-Q3": {"file": "古井贡B-2026-Q3.pdf",
+                "BS": (6, 9, "合并资产负债表", "合并年初到报告期末利润表", NEW2),
+                "IS": (9, 11, "合并年初到报告期末利润表", "合并年初到报告期末现金流量表", NEW2),
+                "CF": (11, 12, "合并年初到报告期末现金流量表", _END_Q, NEW2)},
+}
+EXTRA.update(INTERIM)
 
 TABLE_NAME = {"BS": "资产负债表", "IS": "利润表", "CF": "现金流量表"}
 
@@ -487,7 +505,11 @@ def extract_report(key, cfg):
         out.setdefault("页码", {})[TABLE_NAME[tk]] = [spec[0], spec[1]]
         out.setdefault("列登记", {})[TABLE_NAME[tk]] = colmap
         diag[tk] = (rows, cols)
-    out["扣非归母净利润"] = extract_kf(pdf, year)
+    # 中期报告的扣非在 _build_interim.py 里按季报版式单独取（表头列序与年报三年表不同）
+    out["扣非归母净利润"] = [] if key in INTERIM else extract_kf(pdf, year)
+    if key in INTERIM:
+        out["说明"] = ("合并报表原印数字：资产负债表 本年=期末、上年=年初（上年末）；"
+                     "利润表与现金流量表 本年=本期累计、上年=上年同期累计；None=空白或「-」")
     return out, diag
 
 

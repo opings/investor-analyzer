@@ -105,17 +105,20 @@ SUB_CHILDREN = {
 
 
 def rows_of(key, table):
+    """「其中」子项判定：印了「其中」的行；或紧跟父项、名字是该父项登记子项的行。
+    后一条不依赖「其中」二字——空白的「其中：应付利息」行在抽取时被丢弃后，紧随的「应付股利」仍是子项
+    （2026 中报实证：漏判则 17.97 亿应付股利被重复加总）。老版报表子项排在父项之前，不会误判。"""
     r = int(str(key)[:4])
     out = []
-    parent, in_sub = None, False
+    parent = None  # 当前父项（非子项的上一行）
     for e in RAW[key][table]:
         n = nlab(e["科目"])
         if e["科目"].startswith("其中"):
-            sub, in_sub = True, True
-        elif in_sub and n in SUB_CHILDREN.get(parent, ()):
+            sub = True
+        elif n in SUB_CHILDREN.get(parent, ()):
             sub = True
         else:
-            sub, in_sub, parent = False, False, n
+            sub, parent = False, n
         out.append({"raw": e["科目"], "n": n, "page": e["页"], "sub": sub,
                     "本年": norm_val(r, table, n, e["本年"]), "上年": norm_val(r, table, n, e["上年"])})
     return out
